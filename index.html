@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>ABA記録ツール（課題＋ターゲット行動＋強化子）</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --primary: #1976d2;
+      --primary-soft: #e3f2fd;
+      --bg: #f3f4f6;
+      --card-bg: #ffffff;
+      --danger: #e53935;
+      --success: #43a047;
+      --text-main: #222;
+      --text-sub: #666;
+      --border-soft: #e0e0e0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text-main);
+    }
+    .app-container { max-width: 980px; margin: 0 auto; }
+    h1 { font-size: 22px; margin-bottom: 4px; text-align: center; }
+    .subtitle { text-align: center; font-size: 12px; color: var(--text-sub); margin-bottom: 16px; }
+    .card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 14px 16px 16px;
+      margin-bottom: 14px;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.04);
+    }
+    .card-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+    .card-title { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+    .card-title span.emoji { font-size: 18px; }
+    .card-description { font-size: 11px; color: var(--text-sub); margin-bottom: 8px; }
+    label { font-size: 13px; display: block; margin-top: 6px; margin-bottom: 2px; }
+    input, select {
+      width: 100%; padding: 6px 9px; font-size: 13px;
+      border-radius: 8px; border: 1px solid var(--border-soft); background: #fafafa;
+    }
+    input:focus, select:focus {
+      outline: none; border-color: var(--primary); background: #ffffff;
+      box-shadow: 0 0 0 2px rgba(25,118,210,0.12);
+    }
+    .row { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+    .row > div { flex: 1; min-width: 150px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 4px; padding: 7px 12px; font-size: 13px;
+      border-radius: 999px; border: none; cursor: pointer;
+      margin-right: 8px; white-space: nowrap;
+    }
+    .btn-primary { background: #1976d2; color: #fff; }
+    .btn-outline { background: #fff; color: #1976d2; border: 1px solid #e3f2fd; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-fail { background: var(--danger); color: #fff; }
+    .btn-prompt { background: #ffb300; color: #222; }
+    .btn-save { background: #1976d2; color: #fff; width: 100%; margin-top: 10px; padding: 9px 14px; font-weight: 600; }
+    .btn-small { padding: 5px 10px; font-size: 11px; }
+    .btn-danger { background: #fff5f5; color: #e53935; border: 1px solid #ffcdd2; }
+    .tags-inline { font-size: 12px; min-height: 20px; color: var(--text-sub); }
+    .pill {
+      display: inline-block; border-radius: 999px; padding: 3px 9px;
+      font-size: 11px; background: #e3f2fd; color: #1976d2; margin: 2px;
+    }
+    .tag {
+      display: inline-block; font-size: 11px; padding: 2px 6px;
+      border-radius: 999px; background: #e5e7eb; margin-right: 4px; margin-bottom: 2px;
+    }
+    .tag-task {
+      background: #ede7f6;
+      color: #5e35b1;
+    }
+    .tag-target {
+      background: #e8f5e9;
+      color: #2e7d32;
+    }
+    .tag-reinforcer {
+      background: #fff3e0;
+      color: #f57c00;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      margin-left: 4px;
+    }
+    .session-list-item {
+      border-bottom: 1px solid #f0f0f0; padding: 6px 0 10px; font-size: 12px;
+    }
+    .session-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+    .session-main { margin-top: 2px; color: var(--text-sub); }
+    .trial-list {
+      font-size: 18px; letter-spacing: 2px; min-height: 24px; padding: 4px 0;
+    }
+    .trial-list-empty { font-size: 11px; color: #888; }
+    .trial-table-wrapper { margin-top: 4px; overflow-x: auto; }
+    .trial-table { border-collapse: collapse; font-size: 11px; }
+    .trial-table th, .trial-table td {
+      border: 1px solid #eee; padding: 2px 4px; text-align: center; white-space: nowrap;
+    }
+    .trial-table th { background: #fafafa; }
+    .kpi-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .kpi-card {
+      flex: 1; min-width: 130px; background: #f9fafb;
+      border-radius: 12px; padding: 8px 10px; border: 1px solid #e5e7eb;
+    }
+    .kpi-label { font-size: 11px; color: var(--text-sub); margin-bottom: 2px; }
+    .kpi-value { font-size: 16px; font-weight: 600; }
+    .kpi-sub { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+    .progress-bar {
+      width: 100%; height: 10px; border-radius: 999px; background: #eceff1;
+      overflow: hidden; margin-top: 4px;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, #4caf50, #81c784);
+      width: 0%; transition: width 0.2s ease-out;
+    }
+    .summary-table {
+      width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px;
+    }
+    .summary-table th, .summary-table td {
+      border: 1px solid #eee; padding: 4px 6px; text-align: center;
+    }
+    .summary-table th { background: #fafafa; }
+    .export-row {
+      margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    .export-row input[type="file"] { padding: 0; border: none; background: transparent; }
+    .note-text { font-size: 11px; color: var(--text-sub); margin-top: 4px; }
+    @media (max-width: 640px) {
+      .card { border-radius: 14px; padding: 12px 12px 14px; }
+      .btn { margin-bottom: 4px; }
+      .btn-save { margin-top: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <h1>ABA記録ツール（試作版）</h1>
+  <div class="subtitle">
+    生徒ごとに「課題 → ターゲット行動」を選び、<br>
+    各試行の<strong>＋ / － / P</strong>と、<strong>強化子ランキング（1〜5位）＋試行ごとの強化子</strong>を記録できます。
+  </div>
+
+  <!-- ① 生徒・課題・ターゲット行動・強化子 管理 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><span class="emoji">📚</span><span>① 生徒・課題・ターゲット行動・強化子の管理</span></div>
+    </div>
+    <div class="card-description">
+      まずは、「生徒」「課題（例：動作模倣）」「ターゲット行動（例：右手を上げる）」「強化子」を登録します。<br>
+      強化子は<strong>何個でも登録</strong>でき、課題ごとにターゲット行動を複数ぶら下げられます。
+    </div>
+
+    <div class="row">
+      <!-- 生徒 -->
+      <div>
+        <label>生徒名の追加</label>
+        <div class="row">
+          <div style="flex:2;">
+            <input id="newStudentName" placeholder="例：Aくん">
+          </div>
+          <div style="flex:1; display:flex; align-items:center;">
+            <button class="btn btn-outline" style="width:100%;" onclick="addStudent()">生徒を登録</button>
+          </div>
+        </div>
+        <label style="margin-top:8px;">登録済みの生徒</label>
+        <div id="studentList" class="tags-inline"></div>
+        <div class="row" style="margin-top:6px;">
+          <div>
+            <label style="font-size:11px;">生徒削除（＋該当データも削除）</label>
+            <select id="deleteStudentSelect">
+              <option value="">生徒を選択</option>
+            </select>
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button class="btn btn-small btn-danger" onclick="deleteStudentMaster()">生徒を削除</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 課題 -->
+      <div>
+        <label>課題の追加</label>
+        <div class="row">
+          <div style="flex:2;">
+            <input id="newTaskName" placeholder="例：動作模倣">
+          </div>
+          <div style="flex:1; display:flex; align-items:center;">
+            <button class="btn btn-outline" style="width:100%;" onclick="addTask()">課題を登録</button>
+          </div>
+        </div>
+        <label style="margin-top:8px;">登録済みの課題</label>
+        <div id="taskList" class="tags-inline"></div>
+        <div class="row" style="margin-top:6px;">
+          <div>
+            <label style="font-size:11px;">課題削除（＋該当するターゲット行動とデータも削除）</label>
+            <select id="deleteTaskSelect">
+              <option value="">課題を選択</option>
+            </select>
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button class="btn btn-small btn-danger" onclick="deleteTaskMaster()">課題を削除</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr style="border:none;border-top:1px dashed #e0e0e0;margin:10px 0;">
+
+    <!-- ターゲット行動 -->
+    <div class="row">
+      <div>
+        <label>ターゲット行動の追加</label>
+        <div class="row">
+          <div>
+            <label style="font-size:11px;">課題を選択</label>
+            <select id="targetTaskSelect" onchange="renderTargetListForTask()">
+              <option value="">課題を選択</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px;">ターゲット行動名</label>
+            <input id="newTargetName" placeholder="例：右手を上に上げる">
+          </div>
+        </div>
+        <div style="margin-top:6px;">
+          <button class="btn btn-outline" onclick="addTarget()">ターゲット行動を登録</button>
+        </div>
+        <label style="margin-top:8px;">選択中の課題に紐づくターゲット行動</label>
+        <div id="targetList" class="tags-inline">課題を選ぶと表示されます。</div>
+      </div>
+
+      <div>
+        <label>ターゲット行動の削除</label>
+        <div class="row">
+          <div>
+            <label style="font-size:11px;">課題</label>
+            <select id="deleteTargetTaskSelect" onchange="renderDeleteTargetOptions()">
+              <option value="">課題を選択</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px;">ターゲット行動</label>
+            <select id="deleteTargetSelect">
+              <option value="">ターゲット行動を選択</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:6px;">
+          <button class="btn btn-small btn-danger" onclick="deleteTargetMaster()">ターゲット行動を削除</button>
+          <div class="note-text">
+            ※該当するセッションデータも一緒に削除されます。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr style="border:none;border-top:1px dashed #e0e0e0;margin:10px 0;">
+
+    <!-- 強化子 -->
+    <div class="row">
+      <div>
+        <label>強化子の追加（登録数は無制限）</label>
+        <div class="row">
+          <div style="flex:2;">
+            <input id="newReinforcerName" placeholder="例：おもちゃ／チョコ／タブレット10分 など">
+          </div>
+          <div style="flex:1; display:flex; align-items:center;">
+            <button class="btn btn-outline" style="width:100%;" onclick="addReinforcer()">強化子を登録</button>
+          </div>
+        </div>
+        <div class="note-text" id="reinforcerLimitNote"></div>
+      </div>
+      <div>
+        <label>登録済みの強化子</label>
+        <div id="reinforcerList" class="tags-inline"></div>
+        <div class="row" style="margin-top:6px;">
+          <div>
+            <label style="font-size:11px;">強化子削除</label>
+            <select id="deleteReinforcerSelect">
+              <option value="">強化子を選択</option>
+            </select>
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button class="btn btn-small btn-danger" onclick="deleteReinforcer()">強化子を削除</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ② セッション記録 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><span class="emoji">✏️</span><span>② セッションを記録</span></div>
+    </div>
+    <div class="card-description">
+      「生徒 → 課題 → ターゲット行動」を選び、<br>
+      セッション全体で使う<strong>強化子ランキング（1〜5位）</strong>を決めてから、<br>
+      各試行の<strong>＋ / － / P</strong>と<strong>その試行で使った強化子</strong>を記録します。
+    </div>
+
+    <div class="row">
+      <div>
+        <label>生徒を選択</label>
+        <select id="childSelect">
+          <option value="">生徒を選択してください</option>
+        </select>
+      </div>
+      <div>
+        <label>課題を選択</label>
+        <select id="taskSelect" onchange="updateTargetSelectFromTask()">
+          <option value="">課題を選択してください</option>
+        </select>
+      </div>
+      <div>
+        <label>ターゲット行動を選択</label>
+        <select id="targetSelect">
+          <option value="">先に課題を選択してください</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>強化子1（最も優先）</label>
+        <select id="reinforcerSelect1" onchange="updateTrialReinforcerOptions()">
+          <option value="">選択しない</option>
+        </select>
+      </div>
+      <div>
+        <label>強化子2</label>
+        <select id="reinforcerSelect2" onchange="updateTrialReinforcerOptions()">
+          <option value="">選択しない</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>強化子3</label>
+        <select id="reinforcerSelect3" onchange="updateTrialReinforcerOptions()">
+          <option value="">選択しない</option>
+        </select>
+      </div>
+      <div>
+        <label>強化子4</label>
+        <select id="reinforcerSelect4" onchange="updateTrialReinforcerOptions()">
+          <option value="">選択しない</option>
+        </select>
+      </div>
+      <div>
+        <label>強化子5</label>
+        <select id="reinforcerSelect5" onchange="updateTrialReinforcerOptions()">
+          <option value="">選択しない</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>この試行で使う強化子</label>
+        <select id="trialReinforcerSelect">
+          <option value="">選択しない</option>
+        </select>
+        <div class="note-text">
+          ※「強化子1〜5」で選んだものだけがここに表示されます。
+        </div>
+      </div>
+      <div>
+        <label>トライアル目標回数</label>
+        <input id="trialGoal" type="number" value="10" min="1" max="30">
+      </div>
+      <div>
+        <label>現在の回数</label>
+        <div id="trialCountDisplay" style="font-size:13px; font-weight:600;">0 回</div>
+      </div>
+    </div>
+
+    <label style="margin-top:10px;">トライアル入力</label>
+    <div class="row" style="margin-top:4px;">
+      <div style="flex:1; min-width:100px;">
+        <button class="btn btn-success" style="width:100%;" onclick="addTrial('＋')">成功（＋）</button>
+      </div>
+      <div style="flex:1; min-width:100px;">
+        <button class="btn btn-fail" style="width:100%;" onclick="addTrial('－')">失敗（－）</button>
+      </div>
+      <div style="flex:1; min-width:100px;">
+        <button class="btn btn-prompt" style="width:100%;" onclick="addTrial('P')">P（プロンプト）</button>
+      </div>
+    </div>
+
+    <div style="margin-top:8px;">
+      <label>今回セッションの＋－Pリスト</label>
+      <div id="trialList" class="trial-list trial-list-empty">
+        まだ入力はありません。
+      </div>
+    </div>
+
+    <div style="margin-top:4px;">
+      <label>今回セッションの強化子スケジュール</label>
+      <div id="trialReinforcerSchedule" class="note-text">
+        まだ強化子は記録されていません。
+      </div>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-label">現在の成功率</div>
+        <div class="kpi-value" id="kpiRate">0%</div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="kpiProgress"></div>
+        </div>
+        <div class="kpi-sub" id="kpiDetail">成功 0 回 / 0 回中</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">トライアル状況</div>
+        <div class="kpi-value" id="kpiCount">0 / 0</div>
+        <div class="kpi-sub">目標回数に対する現時点の進み具合です。</div>
+      </div>
+    </div>
+
+    <button class="btn btn-save" onclick="saveSession()">このセッションを保存</button>
+  </div>
+
+  <!-- ③ 過去データ & フィルタ -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><span class="emoji">📋</span><span>③ 過去データ & フィルタ</span></div>
+    </div>
+    <div class="card-description">
+      「生徒」「課題」「ターゲット行動」で絞り込んで、<br>
+      過去のセッション一覧とグラフを表示・削除できます。<br>
+      各セッションごとに、＋－Pと強化子スケジュールを横の表で確認できます。
+    </div>
+
+    <div class="row">
+      <div>
+        <label>表示する生徒</label>
+        <select id="filterChild">
+          <option value="">全ての生徒</option>
+        </select>
+      </div>
+      <div>
+        <label>課題</label>
+        <select id="filterTask" onchange="updateFilterTargetSelect()">
+          <option value="">全ての課題</option>
+        </select>
+      </div>
+      <div>
+        <label>ターゲット行動</label>
+        <select id="filterTarget">
+          <option value="">全てのターゲット行動</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:6px;">
+      <button class="btn btn-small btn-primary" onclick="applyFilter()">フィルタ適用 & グラフ更新</button>
+      <button class="btn btn-small btn-danger" onclick="deleteFilteredData()">フィルタ条件のデータを削除</button>
+    </div>
+
+    <h3 style="font-size:13px; margin-top:12px; margin-bottom:4px;">セッション一覧</h3>
+    <div id="sessionList"></div>
+  </div>
+
+  <!-- セッションごとのグラフ -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><span class="emoji">📈</span><span>セッションごとの成功率の推移</span></div>
+    </div>
+    <div class="card-description">
+      選択した条件（生徒・課題・ターゲット行動）の、1回ごとのセッション成功率の変化です。
+    </div>
+    <div id="currentGraphRate" style="font-size:12px; margin:0 0 4px 0; color:var(--text-main); font-weight:500;">
+      最新セッションの成功率：- %
+    </div>
+    <canvas id="sessionChart" height="210"></canvas>
+  </div>
+
+  <!-- 生徒別サマリー -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><span class="emoji">🧑‍🎓</span><span>生徒別サマリー</span></div>
+    </div>
+    <div class="card-description">
+      現在のフィルタ条件に該当するデータを、生徒ごとにまとめて表示します。
+    </div>
+    <canvas id="studentChart" height="220"></canvas>
+    <div id="studentSummary"></div>
+  </div>
+
+  <!-- ④ エクスポート / インポート -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><span class="emoji">💾</span><span>④ データの保存（バックアップ） / 読み込み</span></div>
+    </div>
+    <div class="card-description">
+      データをJSONファイルとして保存・読み込みできます。<br>
+      生徒・課題・ターゲット行動・強化子・試行ごとの＋－P・強化子スケジュールをまとめて保存します。
+    </div>
+
+    <div class="export-row">
+      <button class="btn btn-small btn-primary" onclick="exportData()">データをエクスポート（JSON保存）</button>
+      <span class="note-text">※JSONファイルとしてダウンロードされます。</span>
+    </div>
+
+    <div class="export-row">
+      <input id="importFile" type="file" accept="application/json">
+      <button class="btn btn-small btn-outline" onclick="importData()">データをインポート</button>
+    </div>
+
+    <div class="note-text">
+      ・PC/iPhoneごとにデータは別管理です。<br>
+      ・端末を変えるときは、一度エクスポートし、新しい端末でインポートしてください。<br>
+      ・インポート時は既存データに「上書き」されます。
+    </div>
+  </div>
+
+</div> <!-- /app-container -->
+
+<script>
+  // データ保持
+  var currentTrials = [];            // ['＋','－','P', ...]
+  var currentTrialReinforcers = [];  // ['おもちゃ','チョコ', ...]
+  var sessions = [];
+  var students = [];
+  var tasks = [];                    // 課題（例：動作模倣）
+  var targets = [];                  // { task: '動作模倣', name: '右手を上に上げる' }
+  var reinforcers = [];
+  var sessionChart = null;
+  var studentChart = null;
+
+  // ストレージキー
+  var STORAGE_KEY_SESSIONS = "ABA_SESSIONS_V6_TASK_TARGET";
+  var STORAGE_KEY_STUDENTS = "ABA_STUDENTS_V1";
+  var STORAGE_KEY_TASKS = "ABA_TASKS_V1";
+  var STORAGE_KEY_TARGETS = "ABA_TARGETS_V1";
+  var STORAGE_KEY_REINFORCERS = "ABA_REINFORCERS_V1";
+
+  // ストレージ読み込み
+  function loadFromStorage() {
+    try {
+      var rawSessions = localStorage.getItem(STORAGE_KEY_SESSIONS);
+      sessions = rawSessions ? JSON.parse(rawSessions) : [];
+    } catch (e) { sessions = []; }
+
+    try {
+      var rawStudents = localStorage.getItem(STORAGE_KEY_STUDENTS);
+      students = rawStudents ? JSON.parse(rawStudents) : [];
+    } catch (e) { students = []; }
+
+    try {
+      var rawTasks = localStorage.getItem(STORAGE_KEY_TASKS);
+      tasks = rawTasks ? JSON.parse(rawTasks) : [];
+    } catch (e) { tasks = []; }
+
+    try {
+      var rawTargets = localStorage.getItem(STORAGE_KEY_TARGETS);
+      targets = rawTargets ? JSON.parse(rawTargets) : [];
+    } catch (e) { targets = []; }
+
+    try {
+      var rawReinforcers = localStorage.getItem(STORAGE_KEY_REINFORCERS);
+      reinforcers = rawReinforcers ? JSON.parse(rawReinforcers) : [];
+    } catch (e) { reinforcers = []; }
+
+    cleanupOrphanSessions();
+  }
+
+  function saveSessionsToStorage() {
+    localStorage.setItem(STORAGE_KEY_SESSIONS, JSON.stringify(sessions));
+  }
+  function saveStudentsToStorage() {
+    localStorage.setItem(STORAGE_KEY_STUDENTS, JSON.stringify(students));
+  }
+  function saveTasksToStorage() {
+    localStorage.setItem(STORAGE_KEY_TASKS, JSON.stringify(tasks));
+  }
+  function saveTargetsToStorage() {
+    localStorage.setItem(STORAGE_KEY_TARGETS, JSON.stringify(targets));
+  }
+  function saveReinforcersToStorage() {
+    localStorage.setItem(STORAGE_KEY_REINFORCERS, JSON.stringify(reinforcers));
+  }
+
+  // 孤立データのクリーンアップ（生徒/課題/ターゲットが消えたもの）
+  function cleanupOrphanSessions() {
+    var validChildren = {};
+    var validTasks = {};
+    var validTargetSet = {};
+
+    students.forEach(function(s){ validChildren[s] = true; });
+    tasks.forEach(function(t){ validTasks[t] = true; });
+    targets.forEach(function(tt){
+      validTargetSet[tt.task + "||" + tt.name] = true;
+    });
+
+    var before = sessions.length;
+    sessions = sessions.filter(function(s) {
+      if (!validChildren[s.child]) return false;
+      if (!validTasks[s.task]) return false;
+      if (!validTargetSet[s.task + "||" + s.target]) return false;
+      return true;
+    });
+    if (sessions.length !== before) {
+      saveSessionsToStorage();
+    }
+  }
+
+  // 生徒 ----------------------------
+  function addStudent() {
+    var name = document.getElementById("newStudentName").value.trim();
+    if (!name) { alert("生徒名を入力してください。"); return; }
+    if (students.indexOf(name) !== -1) {
+      alert("既に登録済みの生徒です。");
+      return;
+    }
+    students.push(name);
+    students.sort();
+    saveStudentsToStorage();
+    document.getElementById("newStudentName").value = "";
+    renderStudentMaster();
+    renderChildSelects();
+  }
+
+  function deleteStudentMaster() {
+    var name = document.getElementById("deleteStudentSelect").value;
+    if (!name) { alert("削除する生徒を選択してください。"); return; }
+    var count = sessions.filter(function(s){ return s.child === name; }).length;
+    var ok = confirm(
+      "生徒「" + name + "」を削除します。\n" +
+      "この生徒に紐づくセッションデータ " + count + " 件も削除されます。\n" +
+      "よろしいですか？"
+    );
+    if (!ok) return;
+
+    students = students.filter(function(s){ return s !== name; });
+    saveStudentsToStorage();
+
+    sessions = sessions.filter(function(s){ return s.child !== name; });
+    saveSessionsToStorage();
+
+    cleanupOrphanSessions();
+    renderStudentMaster();
+    renderChildSelects();
+    renderSessionList();
+    updateSessionChart();
+    updateStudentChart();
+
+    document.getElementById("deleteStudentSelect").value = "";
+    document.getElementById("childSelect").value = "";
+    document.getElementById("filterChild").value = "";
+
+    alert("生徒と、その生徒に紐づくデータを削除しました。");
+  }
+
+  function renderStudentMaster() {
+    var el = document.getElementById("studentList");
+    if (!el) return;
+    if (students.length === 0) {
+      el.textContent = "まだ登録されていません。";
+      return;
+    }
+    var html = "";
+    students.forEach(function(s){
+      html += '<span class="pill">' + s + '</span> ';
+    });
+    el.innerHTML = html;
+  }
+
+  function renderChildSelects() {
+    var childSelect = document.getElementById("childSelect");
+    var filterChild = document.getElementById("filterChild");
+    var deleteStudentSelect = document.getElementById("deleteStudentSelect");
+
+    childSelect.innerHTML = '<option value="">生徒を選択してください</option>';
+    filterChild.innerHTML = '<option value="">全ての生徒</option>';
+    deleteStudentSelect.innerHTML = '<option value="">生徒を選択</option>';
+
+    students.forEach(function(s){
+      var opt1 = document.createElement("option");
+      opt1.value = s; opt1.textContent = s; childSelect.appendChild(opt1);
+      var opt2 = document.createElement("option");
+      opt2.value = s; opt2.textContent = s; filterChild.appendChild(opt2);
+      var opt3 = document.createElement("option");
+      opt3.value = s; opt3.textContent = s; deleteStudentSelect.appendChild(opt3);
+    });
+  }
+
+  // 課題 ----------------------------
+  function addTask() {
+    var name = document.getElementById("newTaskName").value.trim();
+    if (!name) { alert("課題名を入力してください。"); return; }
+    if (tasks.indexOf(name) !== -1) {
+      alert("既に登録済みの課題です。");
+      return;
+    }
+    tasks.push(name);
+    tasks.sort();
+    saveTasksToStorage();
+    document.getElementById("newTaskName").value = "";
+    renderTaskMaster();
+    renderTaskSelects();
+  }
+
+  function deleteTaskMaster() {
+    var name = document.getElementById("deleteTaskSelect").value;
+    if (!name) { alert("削除する課題を選択してください。"); return; }
+
+    var targetCount = targets.filter(function(t){ return t.task === name; }).length;
+    var sessCount = sessions.filter(function(s){ return s.task === name; }).length;
+
+    var ok = confirm(
+      "課題「" + name + "」を削除します。\n" +
+      "この課題に紐づくターゲット行動 " + targetCount + " 件と、セッションデータ " + sessCount + " 件も削除されます。\n" +
+      "よろしいですか？"
+    );
+    if (!ok) return;
+
+    tasks = tasks.filter(function(t){ return t !== name; });
+    saveTasksToStorage();
+
+    targets = targets.filter(function(t){ return t.task !== name; });
+    saveTargetsToStorage();
+
+    sessions = sessions.filter(function(s){ return s.task !== name; });
+    saveSessionsToStorage();
+
+    cleanupOrphanSessions();
+    renderTaskMaster();
+    renderTaskSelects();
+    renderSessionList();
+    updateSessionChart();
+    updateStudentChart();
+
+    document.getElementById("deleteTaskSelect").value = "";
+    document.getElementById("taskSelect").value = "";
+    document.getElementById("filterTask").value = "";
+    document.getElementById("filterTarget").innerHTML = '<option value="">全てのターゲット行動</option>';
+
+    alert("課題と、それに紐づくターゲット行動・データを削除しました。");
+  }
+
+  function renderTaskMaster() {
+    var el = document.getElementById("taskList");
+    if (!el) return;
+    if (tasks.length === 0) {
+      el.textContent = "まだ登録されていません。";
+      return;
+    }
+    var html = "";
+    tasks.forEach(function(t){
+      html += '<span class="pill">' + t + '</span> ';
+    });
+    el.innerHTML = html;
+  }
+
+  function renderTaskSelects() {
+    var taskSelect = document.getElementById("taskSelect");
+    var filterTask = document.getElementById("filterTask");
+    var deleteTaskSelect = document.getElementById("deleteTaskSelect");
+    var targetTaskSelect = document.getElementById("targetTaskSelect");
+    var deleteTargetTaskSelect = document.getElementById("deleteTargetTaskSelect");
+
+    // セッション入力用
+    taskSelect.innerHTML = '<option value="">課題を選択してください</option>';
+    // フィルタ用
+    filterTask.innerHTML = '<option value="">全ての課題</option>';
+    // 課題削除用
+    deleteTaskSelect.innerHTML = '<option value="">課題を選択</option>';
+    // ターゲット追加用
+    targetTaskSelect.innerHTML = '<option value="">課題を選択</option>';
+    // ターゲット削除用
+    deleteTargetTaskSelect.innerHTML = '<option value="">課題を選択</option>';
+
+    tasks.forEach(function(t){
+      var opt1 = document.createElement("option");
+      opt1.value = t; opt1.textContent = t; taskSelect.appendChild(opt1);
+
+      var opt2 = document.createElement("option");
+      opt2.value = t; opt2.textContent = t; filterTask.appendChild(opt2);
+
+      var opt3 = document.createElement("option");
+      opt3.value = t; opt3.textContent = t; deleteTaskSelect.appendChild(opt3);
+
+      var opt4 = document.createElement("option");
+      opt4.value = t; opt4.textContent = t; targetTaskSelect.appendChild(opt4);
+
+      var opt5 = document.createElement("option");
+      opt5.value = t; opt5.textContent = t; deleteTargetTaskSelect.appendChild(opt5);
+    });
+  }
+
+  // ターゲット行動 --------------------
+  function getTargetsByTask(taskName) {
+    return targets
+      .filter(function(t){ return t.task === taskName; })
+      .map(function(t){ return t.name; })
+      .sort();
+  }
+
+  function addTarget() {
+    var taskName = document.getElementById("targetTaskSelect").value;
+    var targetName = document.getElementById("newTargetName").value.trim();
+
+    if (!taskName) { alert("ターゲット行動を紐づける課題を選択してください。"); return; }
+    if (!targetName) { alert("ターゲット行動名を入力してください。"); return; }
+
+    var exists = targets.some(function(t){
+      return t.task === taskName && t.name === targetName;
+    });
+    if (exists) {
+      alert("同じ課題に同名のターゲット行動が既に登録されています。");
+      return;
+    }
+
+    targets.push({ task: taskName, name: targetName });
+    saveTargetsToStorage();
+    document.getElementById("newTargetName").value = "";
+    renderTargetListForTask();
+    updateTargetSelectFromTask();
+    updateFilterTargetSelect();
+  }
+
+  function renderTargetListForTask() {
+    var taskName = document.getElementById("targetTaskSelect").value;
+    var el = document.getElementById("targetList");
+    if (!taskName) {
+      el.textContent = "課題を選ぶと表示されます。";
+      return;
+    }
+    var list = getTargetsByTask(taskName);
+    if (list.length === 0) {
+      el.textContent = "まだターゲット行動が登録されていません。";
+      return;
+    }
+    var html = "";
+    list.forEach(function(name){
+      html += '<span class="pill">' + name + '</span> ';
+    });
+    el.innerHTML = html;
+  }
+
+  function renderDeleteTargetOptions() {
+    var taskName = document.getElementById("deleteTargetTaskSelect").value;
+    var sel = document.getElementById("deleteTargetSelect");
+    sel.innerHTML = '<option value="">ターゲット行動を選択</option>';
+    if (!taskName) return;
+    var list = getTargetsByTask(taskName);
+    list.forEach(function(name){
+      var opt = document.createElement("option");
+      opt.value = name; opt.textContent = name;
+      sel.appendChild(opt);
+    });
+  }
+
+  function deleteTargetMaster() {
+    var taskName = document.getElementById("deleteTargetTaskSelect").value;
+    var targetName = document.getElementById("deleteTargetSelect").value;
+    if (!taskName || !targetName) {
+      alert("削除する課題とターゲット行動を選択してください。");
+      return;
+    }
+
+    var sessCount = sessions.filter(function(s){
+      return s.task === taskName && s.target === targetName;
+    }).length;
+
+    var ok = confirm(
+      "課題「" + taskName + "」のターゲット行動「" + targetName + "」を削除します。\n" +
+      "このターゲット行動に紐づくセッションデータ " + sessCount + " 件も削除されます。\n" +
+      "よろしいですか？"
+    );
+    if (!ok) return;
+
+    targets = targets.filter(function(t){
+      return !(t.task === taskName && t.name === targetName);
+    });
+    saveTargetsToStorage();
+
+    sessions = sessions.filter(function(s){
+      return !(s.task === taskName && s.target === targetName);
+    });
+    saveSessionsToStorage();
+
+    cleanupOrphanSessions();
+    renderTargetListForTask();
+    renderDeleteTargetOptions();
+    renderSessionList();
+    updateSessionChart();
+    updateStudentChart();
+
+    document.getElementById("deleteTargetSelect").value = "";
+
+    alert("ターゲット行動と、それに紐づくデータを削除しました。");
+  }
+
+  function updateTargetSelectFromTask() {
+    var taskName = document.getElementById("taskSelect").value;
+    var sel = document.getElementById("targetSelect");
+    sel.innerHTML = "";
+    if (!taskName) {
+      sel.innerHTML = '<option value="">先に課題を選択してください</option>';
+      return;
+    }
+    var list = getTargetsByTask(taskName);
+    if (list.length === 0) {
+      sel.innerHTML = '<option value="">この課題にはまだターゲット行動がありません</option>';
+      return;
+    }
+    var opt0 = document.createElement("option");
+    opt0.value = ""; opt0.textContent = "ターゲット行動を選択してください";
+    sel.appendChild(opt0);
+    list.forEach(function(name){
+      var opt = document.createElement("option");
+      opt.value = name; opt.textContent = name;
+      sel.appendChild(opt);
+    });
+  }
+
+  // 強化子 ----------------------------
+  function addReinforcer() {
+    var name = document.getElementById("newReinforcerName").value.trim();
+    if (!name) { alert("強化子名を入力してください。"); return; }
+    if (reinforcers.indexOf(name) !== -1) {
+      alert("既に登録済みの強化子です。");
+      return;
+    }
+    if (reinforcers.length >= 100) {
+      alert("強化子の登録数が多すぎます。不要なものを削除してください。");
+      return;
+    }
+    reinforcers.push(name);
+    reinforcers.sort();
+    saveReinforcersToStorage();
+    document.getElementById("newReinforcerName").value = "";
+    renderReinforcerMaster();
+    renderReinforcerSelects();
+  }
+
+  function deleteReinforcer() {
+    var name = document.getElementById("deleteReinforcerSelect").value;
+    if (!name) { alert("削除する強化子を選択してください。"); return; }
+    var ok = confirm("強化子「" + name + "」を削除します。\nセッションデータ自体は残りますが、表示上は空欄となります。よろしいですか？");
+    if (!ok) return;
+
+    reinforcers = reinforcers.filter(function(r){ return r !== name; });
+    saveReinforcersToStorage();
+    renderReinforcerMaster();
+    renderReinforcerSelects();
+    renderSessionList();
+  }
+
+  function renderReinforcerMaster() {
+    var el = document.getElementById("reinforcerList");
+    var note = document.getElementById("reinforcerLimitNote");
+    note.textContent = "現在 " + reinforcers.length + " 種類の強化子を登録中です。";
+
+    if (reinforcers.length === 0) {
+      el.textContent = "まだ登録されていません。";
+      return;
+    }
+    var html = "";
+    reinforcers.forEach(function(r){
+      html += '<span class="pill">' + r + '</span> ';
+    });
+    el.innerHTML = html;
+  }
+
+  function renderReinforcerSelects() {
+    var rankSelects = [
+      document.getElementById("reinforcerSelect1"),
+      document.getElementById("reinforcerSelect2"),
+      document.getElementById("reinforcerSelect3"),
+      document.getElementById("reinforcerSelect4"),
+      document.getElementById("reinforcerSelect5")
+    ];
+    var trialSelect = document.getElementById("trialReinforcerSelect");
+    var deleteReinforcerSelect = document.getElementById("deleteReinforcerSelect");
+
+    // ランキング用セレクト初期化
+    rankSelects.forEach(function(sel){
+      if (!sel) return;
+      sel.innerHTML = '<option value="">選択しない</option>';
+    });
+    // 試行用セレクトは、ランキングで選ばれたものだけ後で入れる
+    trialSelect.innerHTML = '<option value="">選択しない</option>';
+    // 削除用セレクト初期化
+    deleteReinforcerSelect.innerHTML = '<option value="">強化子を選択</option>';
+
+    // 全ての登録強化子をランキング＆削除用に反映
+    reinforcers.forEach(function(r){
+      rankSelects.forEach(function(sel){
+        if (!sel) return;
+        var opt = document.createElement("option");
+        opt.value = r; opt.textContent = r; sel.appendChild(opt);
+      });
+      var opt2 = document.createElement("option");
+      opt2.value = r; opt2.textContent = r; deleteReinforcerSelect.appendChild(opt2);
+    });
+
+    // ランキングの選択内容に応じて「この試行で使う強化子」を更新
+    updateTrialReinforcerOptions();
+  }
+
+  // ランキングで選ばれた強化子だけを試行用セレクトに表示
+  function updateTrialReinforcerOptions() {
+    var r1 = document.getElementById("reinforcerSelect1").value;
+    var r2 = document.getElementById("reinforcerSelect2").value;
+    var r3 = document.getElementById("reinforcerSelect3").value;
+    var r4 = document.getElementById("reinforcerSelect4").value;
+    var r5 = document.getElementById("reinforcerSelect5").value;
+
+    var selected = [r1, r2, r3, r4, r5].filter(function(v){ return v && v.trim() !== ""; });
+
+    // 重複排除
+    var uniq = [];
+    selected.forEach(function(v){
+      if (uniq.indexOf(v) === -1) uniq.push(v);
+    });
+
+    var trialSel = document.getElementById("trialReinforcerSelect");
+    trialSel.innerHTML = '<option value="">選択しない</option>';
+    uniq.forEach(function(v){
+      var opt = document.createElement("option");
+      opt.value = v;
+      opt.textContent = v;
+      trialSel.appendChild(opt);
+    });
+  }
+
+  // トライアル ------------------------
+  function addTrial(mark) {
+    currentTrials.push(mark);
+    var rf = document.getElementById("trialReinforcerSelect").value || "";
+    currentTrialReinforcers.push(rf);
+    updateSessionStats();
+  }
+
+  function updateSessionStats() {
+    var total = currentTrials.length;
+    var success = currentTrials.filter(function(m){ return m === "＋"; }).length;
+    var rate = total === 0 ? 0 : Math.round((success / total) * 100);
+
+    document.getElementById("trialCountDisplay").textContent = total + " 回";
+
+    var kpiRate = document.getElementById("kpiRate");
+    var kpiProgress = document.getElementById("kpiProgress");
+    var kpiDetail = document.getElementById("kpiDetail");
+    var kpiCount = document.getElementById("kpiCount");
+    var goalRaw = document.getElementById("trialGoal").value;
+    var goal = goalRaw ? parseInt(goalRaw, 10) : 0;
+
+    kpiRate.textContent = rate + "%";
+    kpiProgress.style.width = rate + "%";
+    kpiDetail.textContent = "成功 " + success + " 回 / " + total + " 回中";
+
+    if (goal > 0) {
+      kpiCount.textContent = total + " / " + goal;
+    } else {
+      kpiCount.textContent = total + " / -";
+    }
+
+    var trialListEl = document.getElementById("trialList");
+    if (total === 0) {
+      trialListEl.textContent = "まだ入力はありません。";
+      trialListEl.className = "trial-list trial-list-empty";
+    } else {
+      trialListEl.textContent = currentTrials.join(" ");
+      trialListEl.className = "trial-list";
+    }
+
+    var schEl = document.getElementById("trialReinforcerSchedule");
+    if (currentTrialReinforcers.length === 0) {
+      schEl.textContent = "まだ強化子は記録されていません。";
+    } else {
+      var parts = currentTrialReinforcers.map(function(name, idx){
+        var label = name && name.trim() !== "" ? name : "―";
+        return (idx + 1) + "：" + label;
+      });
+      schEl.textContent = parts.join("　");
+    }
+  }
+
+  // セッション保存 --------------------
+  function saveSession() {
+    var child = document.getElementById("childSelect").value;
+    var task = document.getElementById("taskSelect").value;
+    var target = document.getElementById("targetSelect").value;
+
+    if (!child) { alert("生徒を選択してください。"); return; }
+    if (!task) { alert("課題を選択してください。"); return; }
+    if (!target) { alert("ターゲット行動を選択してください。"); return; }
+    if (currentTrials.length === 0) {
+      alert("少なくとも1回はトライアルを入力してください。"); return;
+    }
+
+    var r1 = document.getElementById("reinforcerSelect1").value;
+    var r2 = document.getElementById("reinforcerSelect2").value;
+    var r3 = document.getElementById("reinforcerSelect3").value;
+    var r4 = document.getElementById("reinforcerSelect4").value;
+    var r5 = document.getElementById("reinforcerSelect5").value;
+    var usedRanked = [r1, r2, r3, r4, r5].filter(function(v){ return v && v.trim() !== ""; });
+
+    var total = currentTrials.length;
+    var success = currentTrials.filter(function(m){ return m === "＋"; }).length;
+    var rate = total === 0 ? 0 : Math.round((success / total) * 100);
+    var now = new Date();
+
+    var session = {
+      id: Date.now(),
+      child: child,
+      task: task,
+      target: target,
+      reinforcer: usedRanked.length > 0 ? usedRanked[0] : "",
+      reinforcers: usedRanked,
+      total: total,
+      success: success,
+      rate: rate,
+      marks: currentTrials.slice(),
+      trialReinforcers: currentTrialReinforcers.slice(),
+      datetime: now.toISOString()
+    };
+
+    sessions.push(session);
+    saveSessionsToStorage();
+    currentTrials = [];
+    currentTrialReinforcers = [];
+    updateSessionStats();
+    document.getElementById("trialCountDisplay").textContent = "0 回";
+
+    renderSessionList();
+    updateSessionChart();
+    updateStudentChart();
+
+    alert("セッションを保存しました。");
+  }
+
+  // フィルタ --------------------------
+  function applyFilter() {
+    renderSessionList();
+    updateSessionChart();
+    updateStudentChart();
+  }
+
+  function updateFilterTargetSelect() {
+    var taskName = document.getElementById("filterTask").value;
+    var sel = document.getElementById("filterTarget");
+    sel.innerHTML = '<option value="">全てのターゲット行動</option>';
+    if (!taskName) return;
+    var list = getTargetsByTask(taskName);
+    list.forEach(function(name){
+      var opt = document.createElement("option");
+      opt.value = name; opt.textContent = name;
+      sel.appendChild(opt);
+    });
+  }
+
+  function getFilteredSessions() {
+    var fChild = document.getElementById("filterChild").value;
+    var fTask = document.getElementById("filterTask").value;
+    var fTarget = document.getElementById("filterTarget").value;
+
+    var result = sessions.filter(function(s){
+      var childOk = fChild ? s.child === fChild : true;
+      var taskOk = fTask ? s.task === fTask : true;
+      var targetOk = fTarget ? s.target === fTarget : true;
+      return childOk && taskOk && targetOk;
+    });
+    result.sort(function(a, b){
+      return new Date(a.datetime) - new Date(b.datetime);
+    });
+    return result;
+  }
+
+  function deleteFilteredData() {
+    var fChild = document.getElementById("filterChild").value;
+    var fTask = document.getElementById("filterTask").value;
+    var fTarget = document.getElementById("filterTarget").value;
+
+    if (!fChild && !fTask) {
+      alert("削除する場合は、少なくとも生徒か課題を選択してください。");
+      return;
+    }
+
+    var targetSessions = getFilteredSessions();
+    if (targetSessions.length === 0) {
+      alert("削除対象のデータがありません。");
+      return;
+    }
+
+    var conditionText = "";
+    if (fChild) conditionText += "生徒「" + fChild + "」";
+    if (fTask) conditionText += (conditionText ? " × " : "") + "課題「" + fTask + "」";
+    if (fTarget) conditionText += (conditionText ? " × " : "") + "ターゲット「" + fTarget + "」";
+
+    var ok = confirm(
+      conditionText + " のデータを " +
+      targetSessions.length + " 件削除します。よろしいですか？"
+    );
+    if (!ok) return;
+
+    sessions = sessions.filter(function(s){
+      var childMatch = fChild ? s.child === fChild : true;
+      var taskMatch = fTask ? s.task === fTask : true;
+      var targetMatch = fTarget ? s.target === fTarget : true;
+      return !(childMatch && taskMatch && targetMatch);
+    });
+
+    saveSessionsToStorage();
+    renderSessionList();
+    updateSessionChart();
+    updateStudentChart();
+    alert("削除が完了しました。");
+  }
+
+  // セッション一覧 --------------------
+  function sessionReinforcerLabelRank(s) {
+    var arr = [];
+    if (Array.isArray(s.reinforcers) && s.reinforcers.length > 0) {
+      arr = s.reinforcers;
+    } else if (s.reinforcer) {
+      arr = [s.reinforcer];
+    }
+    if (arr.length === 0) return "";
+    var parts = arr.map(function(name, idx){
+      return (idx+1) + "." + name;
+    });
+    return "強化子：" + parts.join(" > ");
+  }
+
+  function renderSessionList() {
+    var listEl = document.getElementById("sessionList");
+    var filtered = getFilteredSessions();
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = "<div style='font-size:12px;color:#666;'>該当するセッションがありません。</div>";
+      return;
+    }
+
+    var html = "";
+    filtered.forEach(function(s){
+      var d = new Date(s.datetime);
+      var dateStr = d.getFullYear() + "/" + (d.getMonth()+1) + "/" + d.getDate() + " " +
+        ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+
+      html += '<div class="session-list-item">';
+      html +=   '<div class="session-meta">';
+      html +=     '<div>';
+      html +=       '<span class="tag">' + s.child + '</span>';
+      html +=       '<span class="tag tag-task">' + s.task + '</span>';
+      html +=       '<span class="tag tag-target">' + s.target + '</span>';
+      var rfRank = sessionReinforcerLabelRank(s);
+      if (rfRank) {
+        html += '<span class="tag-reinforcer">' + rfRank + '</span>';
+      }
+      html +=     '</div>';
+      html +=     '<div style="font-size:11px; color:#999;">' + dateStr + '</div>';
+      html +=   '</div>';
+      html +=   '<div class="session-main">';
+      html +=     '成功 ' + s.success + ' / ' + s.total + ' 回（' + s.rate + '%）';
+      html +=   '</div>';
+
+      if (s.marks && s.marks.length > 0) {
+        var len = s.marks.length;
+        html += '<div class="trial-table-wrapper"><table class="trial-table">';
+        html +=   '<thead><tr><th>回</th>';
+        for (var i = 0; i < len; i++) {
+          html += '<th>' + (i + 1) + '</th>';
+        }
+        html +=   '</tr></thead>';
+        html +=   '<tbody>';
+
+        // ＋－P 行
+        html += '<tr><th>結果（＋/－/P）</th>';
+        s.marks.forEach(function(mark){
+          html += '<td>' + mark + '</td>';
+        });
+        html += '</tr>';
+
+        // 強化子 行
+        html += '<tr><th>強化子</th>';
+        for (var j = 0; j < len; j++) {
+          var name = (s.trialReinforcers && s.trialReinforcers[j]) ? s.trialReinforcers[j] : "―";
+          html += '<td>' + name + '</td>';
+        }
+        html += '</tr>';
+
+        html +=   '</tbody></table></div>';
+      } else {
+        html += '<div style="font-size:11px;color:#999;margin-top:4px;">このセッションの＋－P詳細は未保存です。</div>';
+      }
+
+      html += '</div>';
+    });
+
+    listEl.innerHTML = html;
+  }
+
+  // グラフ ----------------------------
+  function updateSessionChart() {
+    var canvas = document.getElementById("sessionChart");
+    if (!canvas) return;
+    var ctx = canvas.getContext("2d");
+    var filtered = getFilteredSessions();
+
+    var labels = filtered.map(function(s){
+      var d = new Date(s.datetime);
+      return (d.getMonth()+1) + "/" + d.getDate();
+    });
+    var data = filtered.map(function(s){ return s.rate; });
+
+    var currentLabel = document.getElementById("currentGraphRate");
+    if (!filtered.length) {
+      currentLabel.textContent = "最新セッションの成功率：- %";
+    } else {
+      var lastRate = filtered[filtered.length - 1].rate;
+      currentLabel.textContent = "最新セッションの成功率：" + lastRate + "%";
+    }
+
+    if (typeof Chart === "undefined") {
+      return;
+    }
+
+    if (sessionChart) {
+      sessionChart.destroy();
+    }
+
+    sessionChart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: labels,
+        datasets: [{
+          label: "成功率（%）",
+          data: data,
+          fill: false,
+          tension: 0.25
+        }]
+      },
+      options: {
+        plugins: { legend: { display: true } },
+        scales: {
+          y: {
+            min: 0,
+            max: 100,
+            ticks: { stepSize: 20 }
+          }
+        }
+      }
+    });
+  }
+
+  function updateStudentChart() {
+    var canvas = document.getElementById("studentChart");
+    if (!canvas) return;
+    var ctx = canvas.getContext("2d");
+    var filtered = getFilteredSessions();
+
+    var byChild = {};
+    filtered.forEach(function(s){
+      if (!byChild[s.child]) byChild[s.child] = [];
+      byChild[s.child].push(s);
+    });
+
+    var labels = [];
+    var avgRates = [];
+    var speeds = [];
+
+    for (var child in byChild) {
+      if (!byChild.hasOwnProperty(child)) continue;
+      var sess = byChild[child].slice().sort(function(a,b){
+        return new Date(a.datetime) - new Date(b.datetime);
+      });
+      var n = sess.length;
+      var sum = sess.reduce(function(acc, cur){ return acc + cur.rate; }, 0);
+      var avg = n === 0 ? 0 : Math.round(sum / n);
+
+      var first = sess[0].rate;
+      var last = sess[n-1].rate;
+      var delta = last - first;
+      var speed = n > 1 ? (delta / (n-1)) : 0;
+
+      labels.push(child);
+      avgRates.push(avg);
+      speeds.push(Math.round(speed * 10) / 10);
+    }
+
+    if (typeof Chart === "undefined") {
+      return;
+    }
+
+    if (studentChart) {
+      studentChart.destroy();
+    }
+
+    studentChart = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: labels,
+        datasets: [
+          { label: "平均成功率（%）", data: avgRates },
+          { label: "成長スピード（1セッションあたりの変化）", data: speeds }
+        ]
+      },
+      options: {
+        plugins: { legend: { display: true } },
+        scales: { y: { beginAtZero: true, suggestedMax: 100 } }
+      }
+    });
+
+    var summaryEl = document.getElementById("studentSummary");
+    if (labels.length === 0) {
+      summaryEl.innerHTML = "<div style='font-size:12px;color:#666;margin-top:8px;'>該当するデータがありません。</div>";
+      return;
+    }
+
+    var html = '<table class="summary-table"><thead><tr><th>生徒</th><th>セッション数</th><th>平均成功率（%）</th><th>最初の成功率</th><th>最新の成功率</th><th>成長スピード</th></tr></thead><tbody>';
+    var idx = 0;
+    for (var child2 in byChild) {
+      if (!byChild.hasOwnProperty(child2)) continue;
+      var sess2 = byChild[child2].slice().sort(function(a,b){
+        return new Date(a.datetime) - new Date(b.datetime);
+      });
+      var n2 = sess2.length;
+      var first2 = sess2[0].rate;
+      var last2 = sess2[n2-1].rate;
+      var speed2 = speeds[idx];
+
+      html += '<tr>' +
+        '<td>' + child2 + '</td>' +
+        '<td>' + n2 + '</td>' +
+        '<td>' + avgRates[idx] + '</td>' +
+        '<td>' + first2 + '</td>' +
+        '<td>' + last2 + '</td>' +
+        '<td>' + speed2 + '</td>' +
+      '</tr>';
+      idx++;
+    }
+    html += "</tbody></table>";
+    summaryEl.innerHTML = html;
+  }
+
+  // エクスポート / インポート -----
+  function exportData() {
+    var data = {
+      version: 6,
+      exportedAt: new Date().toISOString(),
+      students: students,
+      tasks: tasks,
+      targets: targets,
+      reinforcers: reinforcers,
+      sessions: sessions
+    };
+    var json = JSON.stringify(data, null, 2);
+    var blob = new Blob([json], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+
+    var a = document.createElement("a");
+    var now = new Date();
+    var y = now.getFullYear();
+    var m = ("0" + (now.getMonth() + 1)).slice(-2);
+    var d = ("0" + now.getDate()).slice(-2);
+    a.href = url;
+    a.download = "aba_data_" + y + m + d + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function importData() {
+    var input = document.getElementById("importFile");
+    if (!input.files || input.files.length === 0) {
+      alert("インポートするJSONファイルを選択してください。");
+      return;
+    }
+    var file = input.files[0];
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        var text = e.target.result;
+        var data = JSON.parse(text);
+
+        if (!data || !Array.isArray(data.sessions) ||
+            !Array.isArray(data.students) || !Array.isArray(data.tasks) || !Array.isArray(data.targets)) {
+          alert("インポートファイルの形式が正しくありません。");
+          return;
+        }
+
+        students = data.students;
+        tasks = data.tasks;
+        targets = data.targets;
+        reinforcers = Array.isArray(data.reinforcers) ? data.reinforcers : [];
+        sessions = data.sessions;
+
+        saveStudentsToStorage();
+        saveTasksToStorage();
+        saveTargetsToStorage();
+        saveReinforcersToStorage();
+        saveSessionsToStorage();
+
+        renderStudentMaster();
+        renderTaskMaster();
+        renderReinforcerMaster();
+        renderChildSelects();
+        renderTaskSelects();
+        renderReinforcerSelects();
+        renderSessionList();
+        updateSessionStats();
+        updateSessionChart();
+        updateStudentChart();
+
+        alert("データをインポートしました。");
+      } catch (err) {
+        console.error(err);
+        alert("JSONの読み込みに失敗しました。ファイル内容をご確認ください。");
+      } finally {
+        input.value = "";
+      }
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
+  // 初期化 ----------------------------
+  loadFromStorage();
+  renderStudentMaster();
+  renderTaskMaster();
+  renderReinforcerMaster();
+  renderChildSelects();
+  renderTaskSelects();
+  renderReinforcerSelects();
+  renderTargetListForTask();
+  renderDeleteTargetOptions();
+  renderSessionList();
+  updateSessionStats();
+  updateSessionChart();
+  updateStudentChart();
+</script>
+
+</body>
+</html>
